@@ -1,0 +1,1688 @@
+/* =========================================================
+   THE THREAD ARCHIVE
+   An interactive personal atlas
+   ========================================================= */
+
+:root {
+  --paper: #f2efe5;
+  --parchment: #eae5d8;
+  --blush: #e8d4cc;
+  --sage: #dce4d4;
+  --terracotta: #b98275;
+  --blue: #a6b8bd;
+  --gold: #b6a47b;
+  --charcoal: #20201d;
+  --cream: #f1ebdd;
+
+  --serif: 'Cormorant Garamond', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --mono: 'IBM Plex Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  --hand: 'Caveat', 'Bradley Hand', 'Segoe Script', cursive;
+
+  --gutter: clamp(20px, 4vw, 48px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background: var(--paper);
+}
+
+body {
+  color: var(--charcoal);
+  font-family: var(--serif);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(185, 130, 117, 0.28);
+}
+
+/* ---------- fixed layers ---------- */
+
+.page-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: var(--paper);
+  pointer-events: none;
+}
+
+/* The grain is drawn as dark, alpha-modulated speckle rather than a
+   `mix-blend-mode: multiply` layer. Blending a full-screen overlay against
+   live canvas animation forces the compositor to re-blend the whole viewport
+   every frame; plain alpha speckle gives the same printed-paper feel at a
+   fraction of the cost — and it keeps the night chapter truly black. */
+.paper-grain {
+  position: fixed;
+  inset: -12%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch' result='t'/%3E%3CfeColorMatrix in='t' type='matrix' values='0 0 0 0 0.125 0 0 0 0 0.125 0 0 0 0 0.11 0.33 0.33 0.33 0 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grainShift 14s steps(6, end) infinite;
+}
+
+@keyframes grainShift {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-1.2%, 0.8%); }
+  66% { transform: translate(0.9%, -1%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---------- portfolio shell ---------- */
+
+.portfolio {
+  position: relative;
+  width: 100%;
+}
+
+.chapter {
+  position: relative;
+  width: 100%;
+}
+
+.thread-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.thread-svg {
+  display: block;
+  overflow: visible;
+}
+
+.thread-path {
+  stroke: var(--gold);
+  stroke-width: 1;
+  opacity: 0.92;
+}
+
+.thread-bead {
+  fill: var(--gold);
+  transition: opacity 0.4s ease;
+}
+
+.thread-node {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* ---------- shared editorial type ---------- */
+
+.eyebrow,
+.opening-label,
+.atlas-eyebrow,
+.fear-eyebrow,
+.universe-eyebrow,
+.alive-eyebrow,
+.final-eyebrow,
+.grows-caption--top,
+.love-caption,
+.grows-note,
+.opening-note,
+.alive-caption {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: lowercase;
+  color: rgba(32, 32, 29, 0.52);
+  margin: 0;
+}
+
+.chapter--universe .universe-eyebrow {
+  color: rgba(241, 235, 221, 0.45);
+}
+
+.opening-note {
+  font-family: var(--hand);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: rgba(32, 32, 29, 0.34);
+}
+
+.final-footer-title,
+.final-footer-links,
+.final-copyright {
+  font-family: var(--mono);
+  letter-spacing: 0.2em;
+}
+
+/* =========================================================
+   CHAPTER I — A QUIET BEGINNING
+   ========================================================= */
+
+.chapter--opening {
+  min-height: 108vh;
+}
+
+.opening-label {
+  position: absolute;
+  top: 46px;
+  left: var(--gutter);
+  z-index: 5;
+}
+
+.opening-circle {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: 108px;
+  height: 108px;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+}
+
+.opening-circle svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.opening-ring {
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.opening-halo {
+  fill: none;
+  stroke: rgba(32, 32, 29, 0.16);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+}
+
+.opening-star-mark {
+  fill: var(--terracotta);
+}
+
+.opening-mark-field {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(1160px, 100%);
+  height: 48%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.opening-mark-field svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.opening-marks path {
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-linecap: round;
+}
+
+.opening-note--a {
+  position: absolute;
+  left: 18%;
+  top: 68%;
+  z-index: 5;
+  transform: rotate(-3deg);
+}
+
+.opening-note--b {
+  position: absolute;
+  right: 16%;
+  bottom: 12%;
+  z-index: 5;
+  transform: rotate(2deg);
+}
+
+.chapter--opening::after {
+  content: 'scroll — slowly';
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.26em;
+  color: rgba(32, 32, 29, 0.38);
+  animation: hintFloat 4.2s ease-in-out infinite;
+}
+
+@keyframes hintFloat {
+  0%, 100% { transform: translate(-50%, 0); opacity: 0.5; }
+  50% { transform: translate(-50%, 5px); opacity: 0.85; }
+}
+
+/* =========================================================
+   CHAPTER II — THE THINGS I LOVE
+   ========================================================= */
+
+.chapter--love {
+  min-height: 118vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.love-upper {
+  position: relative;
+  flex: 0 0 66%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: clamp(70px, 12vh, 140px);
+}
+
+.love-caption--top {
+  position: absolute;
+  top: 34px;
+  left: var(--gutter);
+}
+
+.love-caption--side {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 12%;
+  writing-mode: vertical-rl;
+  letter-spacing: 0.3em;
+}
+
+.love-alphabet {
+  position: relative;
+  z-index: 4;
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.love-alphabet-row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.love-letter {
+  display: inline-block;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: rgba(32, 32, 29, 0.72);
+  animation: letterDrift 7.5s ease-in-out infinite;
+}
+
+@keyframes letterDrift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(var(--drift, 1px), 1.6px); }
+}
+
+.love-letter.is-terracotta { color: var(--terracotta); }
+.love-letter.is-blue { color: var(--blue); }
+
+.love-art {
+  position: absolute;
+  z-index: 4;
+}
+
+.love-art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.love-art path,
+.love-art circle {
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+.love-art--spiral {
+  left: 11%;
+  top: 16%;
+  width: 116px;
+}
+
+.love-art--spiral .love-spiral-line--2 {
+  stroke: var(--terracotta);
+  opacity: 0.6;
+}
+
+.love-art--portrait {
+  right: 9%;
+  top: 24%;
+  width: 116px;
+}
+
+.love-art--figure {
+  right: 21%;
+  bottom: 6%;
+  width: 74px;
+}
+
+.love-art--figure .love-figure-line {
+  stroke: rgba(32, 32, 29, 0.6);
+}
+
+.love-band {
+  position: relative;
+  flex: 1 1 34%;
+  min-height: 320px;
+  background: var(--blush);
+  border-top: 1px solid rgba(32, 32, 29, 0.16);
+  z-index: 3;
+}
+
+.love-title {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(24px, 3vw, 38px);
+  letter-spacing: 0.16em;
+  color: var(--charcoal);
+  z-index: 5;
+}
+
+.love-staff {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 140px;
+  z-index: 4;
+}
+
+.love-staff svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.love-staff-lines line {
+  stroke: rgba(32, 32, 29, 0.32);
+  stroke-width: 0.6;
+}
+
+.love-note ellipse {
+  fill: var(--charcoal);
+  stroke: none;
+}
+
+.love-note line,
+.love-note path {
+  stroke: var(--charcoal);
+  stroke-width: 0.8;
+  fill: none;
+}
+
+.love-note--terracotta ellipse { fill: var(--terracotta); }
+.love-note--terracotta line { stroke: var(--terracotta); }
+
+.love-scribbles path {
+  fill: none;
+  stroke: rgba(32, 32, 29, 0.45);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+}
+
+/* =========================================================
+   CHAPTER III — EVERYTHING GROWS
+   ========================================================= */
+
+.chapter--grows {
+  min-height: 172vh;
+}
+
+.grows-caption--top {
+  position: absolute;
+  top: 42px;
+  left: var(--gutter);
+  z-index: 5;
+}
+
+.botanical-canopy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 58%;
+}
+
+.tree {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  width: 27%;
+  overflow: visible;
+  z-index: 4;
+}
+
+.tree--left { left: 8.5%; }
+.tree--center { left: 36%; width: 29%; }
+.tree--right { left: 66%; width: 25%; }
+
+.tree-inner {
+  transform-origin: bottom center;
+  animation: treeSway 13s ease-in-out infinite;
+}
+
+.tree-inner--b { animation-duration: 15.5s; }
+.tree-inner--c { animation-duration: 11s; animation-delay: -2s; }
+
+@keyframes treeSway {
+  0%, 100% { transform: rotate(-0.32deg); }
+  50% { transform: rotate(0.42deg); }
+}
+
+.tree-leaf {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: leafSway 6s ease-in-out infinite;
+}
+
+@keyframes leafSway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(2.4deg); }
+}
+
+.botanical-field {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  bottom: 0;
+}
+
+.flock {
+  position: absolute;
+  inset: 0;
+}
+
+.flock-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.paper-fragment {
+  position: absolute;
+  width: 116px;
+  height: 116px;
+  margin: 0;
+  background: var(--cream);
+  box-shadow: 0 8px 22px rgba(32, 32, 29, 0.07);
+  display: grid;
+  place-items: center;
+  z-index: 6;
+}
+
+.paper-fragment svg {
+  width: 82%;
+  height: 82%;
+}
+
+.paper-fragment path,
+.paper-fragment rect,
+.paper-fragment circle {
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.fragment-faint { opacity: 0.42; }
+
+.paper-fragment--left {
+  left: 7%;
+  top: 14%;
+  transform: rotate(-6deg);
+}
+
+.paper-fragment--right {
+  right: 9%;
+  top: 46%;
+  transform: rotate(4deg);
+}
+
+.grows-caption--field {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  transform: translateX(-50%);
+  z-index: 5;
+  white-space: nowrap;
+}
+
+.grows-note {
+  position: absolute;
+  right: 8%;
+  bottom: 6%;
+  font-family: var(--hand);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: rgba(32, 32, 29, 0.36);
+  transform: rotate(-2deg);
+  z-index: 5;
+}
+
+.botanical-grass {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.botanical-grass svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.botanical-grass path {
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-linecap: round;
+}
+
+/* =========================================================
+   CHAPTER IV — A SAMPLER OF EVERYTHING
+   ========================================================= */
+
+.chapter--sampler {
+  min-height: 136vh;
+  padding-bottom: 8vh;
+}
+
+.atlas-header {
+  padding-top: clamp(70px, 12vh, 130px);
+  text-align: center;
+}
+
+.atlas-eyebrow {
+  margin-bottom: 16px;
+}
+
+.atlas-caption {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(20px, 2.4vw, 31px);
+  letter-spacing: 0.05em;
+  color: var(--charcoal);
+}
+
+.atlas {
+  position: relative;
+  z-index: 4;
+  width: min(900px, 92vw);
+  height: 620px;
+  margin: clamp(38px, 6vh, 70px) auto 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pattern-cell {
+  position: relative;
+  margin: 0;
+  border: 1px solid rgba(32, 32, 29, 0.24);
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.3, 1), border-color 0.55s;
+}
+
+.pattern-cell svg {
+  width: 82%;
+  height: 82%;
+  display: block;
+}
+
+.pattern-cell:hover {
+  border-color: rgba(185, 130, 117, 0.6);
+  transform: translateY(-2px);
+}
+
+.pattern-cell--drift svg {
+  animation: cellDrift 28s ease-in-out infinite;
+}
+
+@keyframes cellDrift {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.8deg); }
+}
+
+.pattern-meta {
+  position: absolute;
+  left: 7px;
+  bottom: 5px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.12em;
+  color: rgba(32, 32, 29, 0.42);
+  pointer-events: none;
+}
+
+.pattern-label {
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 76%;
+}
+
+.pattern-cell:hover .pattern-label {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.atlas-footprint {
+  width: min(260px, 70vw);
+  margin: clamp(54px, 8vh, 92px) auto 0;
+  text-align: center;
+}
+
+.atlas-footprint svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.atlas-footprint path {
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+.atlas-footprint-faint { opacity: 0.35; }
+
+.atlas-footprint figcaption {
+  margin-top: 14px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: rgba(32, 32, 29, 0.48);
+}
+
+/* =========================================================
+   CHAPTER V — WHAT I FEAR
+   ========================================================= */
+
+.chapter--fear {
+  min-height: 128vh;
+}
+
+.fear-eyebrow {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+
+.fear-helix {
+  position: absolute;
+  left: 50%;
+  top: clamp(96px, 15vh, 170px);
+  transform: translateX(-50%);
+  width: min(330px, 78vw);
+  z-index: 4;
+}
+
+.fear-helix svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.fear-rings circle {
+  fill: none;
+  stroke: rgba(32, 32, 29, 0.13);
+  stroke-width: 0.6;
+  transform-origin: 160px 210px;
+  animation: ringBreathe 9s ease-in-out infinite;
+}
+
+.fear-rings circle:nth-child(2) { animation-delay: -3s; }
+.fear-rings circle:nth-child(3) { animation-delay: -6s; }
+
+@keyframes ringBreathe {
+  0%, 100% { transform: scale(0.985); opacity: 0.85; }
+  50% { transform: scale(1.02); opacity: 1; }
+}
+
+.fear-rungs line {
+  stroke: rgba(32, 32, 29, 0.14);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 5;
+}
+
+.fear-helix-lines {
+  transform-origin: 160px 210px;
+  animation: helixTilt 17s ease-in-out infinite;
+}
+
+@keyframes helixTilt {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.6deg); }
+}
+
+.helix-line {
+  fill: none;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.helix-line--terra { stroke: var(--terracotta); }
+.helix-line--blue { stroke: var(--blue); }
+
+.fear-nodes circle {
+  fill: rgba(32, 32, 29, 0.45);
+  stroke: none;
+}
+
+.fear-annotations {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fear-label {
+  position: absolute;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: rgba(32, 32, 29, 0.46);
+  transform: translateY(-50%);
+}
+
+.fear-side {
+  position: absolute;
+  top: 26%;
+  width: 230px;
+  z-index: 4;
+}
+
+.fear-side--left { left: 7%; }
+.fear-side--right { right: 7%; text-align: right; }
+
+.fear-side-fragment {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.75;
+  color: rgba(32, 32, 29, 0.58);
+}
+
+.fear-diagram {
+  width: 108px;
+  margin-top: 26px;
+}
+
+.fear-side--right .fear-diagram {
+  margin-left: auto;
+}
+
+.fear-diagram circle,
+.fear-diagram path {
+  fill: none;
+  stroke: rgba(32, 32, 29, 0.48);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.fear-diagram-dot {
+  fill: var(--terracotta);
+  stroke: none;
+}
+
+.fear-diagram-faint { opacity: 0.38; }
+
+.fear-figure {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translateX(-50%);
+  width: min(260px, 62vw);
+  z-index: 4;
+}
+
+.fear-figure svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.fear-grid line {
+  stroke: rgba(32, 32, 29, 0.13);
+  stroke-width: 0.6;
+}
+
+.fear-silhouette path {
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+.fear-wave {
+  position: absolute;
+  left: 50%;
+  bottom: 33%;
+  transform: translateX(-50%);
+  width: min(620px, 78vw);
+  z-index: 4;
+}
+
+.fear-wave svg {
+  width: 100%;
+  height: 64px;
+  display: block;
+}
+
+.fear-wave path {
+  fill: none;
+  stroke: rgba(32, 32, 29, 0.36);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.fear-title {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(26px, 3.4vw, 44px);
+  letter-spacing: 0.14em;
+  z-index: 5;
+  color: var(--charcoal);
+}
+
+/* =========================================================
+   CHAPTER VI — THE DARK UNIVERSE
+   ========================================================= */
+
+.chapter--universe {
+  min-height: 164vh;
+  color: var(--cream);
+}
+
+.universe-eyebrow {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+
+.universe-particles {
+  position: absolute;
+  inset: 0 0 20%;
+  z-index: 2;
+}
+
+.radial-system {
+  position: absolute;
+  inset: 0;
+}
+
+.radial-system canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.universe-orbits {
+  position: absolute;
+  inset: 0 0 20%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.dark-orbit {
+  position: absolute;
+  width: 46%;
+  height: auto;
+  overflow: visible;
+}
+
+.dark-orbit--a { left: 6%; top: 2%; }
+.dark-orbit--b { right: 4%; top: 7%; width: 54%; }
+
+.dark-rings path {
+  fill: none;
+  stroke: rgba(241, 235, 221, 0.5);
+  stroke-linecap: round;
+}
+
+.dark-ellipses ellipse {
+  fill: none;
+  stroke: rgba(182, 164, 123, 0.3);
+  stroke-width: 0.6;
+}
+
+.dark-lights circle {
+  fill: rgba(241, 235, 221, 0.75);
+}
+
+.dark-stars path {
+  fill: rgba(241, 235, 221, 0.45);
+  stroke: none;
+}
+
+.dark-core {
+  fill: rgba(241, 235, 221, 0.9);
+}
+
+.universe-vessel {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  transform: translateX(-50%);
+  width: min(620px, 86vw);
+  text-align: center;
+  z-index: 4;
+}
+
+.dark-boat {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.vessel-orbits circle {
+  fill: none;
+  stroke: rgba(182, 164, 123, 0.2);
+  stroke-width: 0.6;
+}
+
+.vessel-ground line {
+  stroke: rgba(241, 235, 221, 0.34);
+  stroke-width: 0.7;
+}
+
+.vessel-boat path {
+  fill: none;
+  stroke: rgba(241, 235, 221, 0.66);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+.vessel-person circle,
+.vessel-person path {
+  fill: none;
+  stroke: rgba(241, 235, 221, 0.72);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+.vessel-lantern path {
+  fill: none;
+  stroke: rgba(241, 235, 221, 0.6);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.lantern-glow {
+  fill: rgba(185, 130, 117, 0.12);
+  stroke: none;
+}
+
+.lantern-core {
+  fill: #e7c79a;
+}
+
+.universe-title {
+  margin: 26px 0 0;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(24px, 3vw, 38px);
+  letter-spacing: 0.16em;
+  color: var(--cream);
+}
+
+.universe-note {
+  margin: 14px 0 0;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: rgba(241, 235, 221, 0.42);
+}
+
+/* =========================================================
+   CHAPTER VII — PATTERNS BECOME ALIVE
+   ========================================================= */
+
+.chapter--alive {
+  min-height: 130vh;
+}
+
+.alive-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 200px;
+  z-index: 2;
+  opacity: 0.7;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0));
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0));
+}
+
+.alive-heading {
+  position: absolute;
+  left: 50%;
+  top: clamp(210px, 26vh, 290px);
+  transform: translateX(-50%);
+  width: min(720px, 88vw);
+  text-align: center;
+  z-index: 5;
+}
+
+.alive-eyebrow {
+  margin-bottom: 16px;
+}
+
+.alive-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(20px, 2.6vw, 32px);
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+}
+
+.living-grid {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translateX(-50%);
+  width: min(760px, 92vw);
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+  z-index: 5;
+}
+
+.living-cell {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  transform: scale(var(--react-scale, 1)) rotate(var(--react-rotate, 0deg));
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.living-cell svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.living-cell--accent { opacity: 0.92; }
+
+.alive-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  transform: translateX(-50%);
+  z-index: 5;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   FINAL CHAPTER — STILL UNFINISHED
+   ========================================================= */
+
+.chapter--unfinished {
+  min-height: 124vh;
+  padding-bottom: 4vh;
+}
+
+.final-eyebrow {
+  position: absolute;
+  top: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+
+.final-portrait {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: min(340px, 72vw);
+  z-index: 4;
+}
+
+.final-portrait svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.final-orbits ellipse,
+.final-orbits circle {
+  fill: none;
+  stroke: rgba(32, 32, 29, 0.22);
+  stroke-width: 0.6;
+  transform-origin: 180px 180px;
+  animation: finalOrbit 24s linear infinite;
+}
+
+.final-orbits ellipse:nth-child(2) { animation-duration: 31s; animation-direction: reverse; }
+.final-orbits ellipse:nth-child(3) { animation-duration: 38s; }
+.final-orbits circle { animation-duration: 44s; }
+
+@keyframes finalOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.final-ring {
+  fill: var(--paper);
+  stroke: var(--charcoal);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.final-connector {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.final-bust path {
+  fill: none;
+  stroke: var(--charcoal);
+  stroke-width: 0.95;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.final-point circle {
+  fill: var(--terracotta);
+}
+
+.final-point path {
+  fill: var(--terracotta);
+  opacity: 0.85;
+}
+
+.final-marks path {
+  fill: none;
+  stroke: rgba(32, 32, 29, 0.4);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.final-title {
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(26px, 3.2vw, 42px);
+  letter-spacing: 0.18em;
+  z-index: 5;
+}
+
+.final-symbols {
+  position: absolute;
+  left: 50%;
+  top: 74%;
+  transform: translateX(-50%);
+  width: min(340px, 70vw);
+  z-index: 5;
+}
+
+.final-symbol-row {
+  fill: none;
+  stroke: rgba(32, 32, 29, 0.45);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.final-footer {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+  width: min(560px, 90vw);
+  text-align: center;
+  z-index: 5;
+}
+
+.final-footer-title {
+  font-size: 11px;
+  letter-spacing: 0.34em;
+  margin: 0;
+}
+
+.final-footer-line {
+  margin: 12px 0 0;
+  font-family: var(--serif);
+  font-size: 15px;
+  color: rgba(32, 32, 29, 0.8);
+}
+
+.final-footer-name {
+  letter-spacing: 0.04em;
+}
+
+.final-footer-links {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 18px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.final-footer-links a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(32, 32, 29, 0.25);
+  padding-bottom: 2px;
+  transition: color 0.35s, border-color 0.35s;
+}
+
+.final-footer-links a:hover {
+  color: var(--terracotta);
+  border-color: var(--terracotta);
+}
+
+.footer-separator {
+  opacity: 0.4;
+}
+
+.final-copyright {
+  margin: 24px 0 0;
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: rgba(32, 32, 29, 0.38);
+}
+
+/* =========================================================
+   NAVIGATION + SOUND
+   ========================================================= */
+
+.chapter-nav {
+  position: fixed;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 50;
+  opacity: 0.3;
+  transition: opacity 0.6s ease;
+}
+
+.chapter-nav:hover,
+.chapter-nav:focus-within {
+  opacity: 1;
+}
+
+.chapter-nav ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.chapter-nav button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 3px 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--charcoal);
+  font-family: var(--mono);
+  transition: color 0.6s ease;
+}
+
+.marker-dot {
+  width: 13px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.45;
+  transition: width 0.45s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.45s;
+}
+
+.chapter-nav button.is-active .marker-dot {
+  width: 26px;
+  opacity: 1;
+}
+
+.marker-label {
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  text-transform: lowercase;
+  opacity: 0;
+  transform: translateX(5px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  white-space: nowrap;
+}
+
+.chapter-nav button:hover .marker-label,
+.chapter-nav button:focus-visible .marker-label,
+.chapter-nav button.is-active .marker-label {
+  opacity: 0.72;
+  transform: none;
+}
+
+.marker-index {
+  font-size: 7.5px;
+  opacity: 0.35;
+  letter-spacing: 0.1em;
+}
+
+.sound-toggle {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 11px;
+  border: 1px solid rgba(32, 32, 29, 0.16);
+  border-radius: 999px;
+  background: rgba(242, 239, 229, 0.35);
+  backdrop-filter: blur(3px);
+  cursor: pointer;
+  color: var(--charcoal);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  text-transform: lowercase;
+  opacity: 0.42;
+  transition: opacity 0.5s ease, color 0.6s ease, border-color 0.6s ease, background-color 0.6s ease;
+}
+
+.sound-toggle:hover,
+.sound-toggle:focus-visible {
+  opacity: 1;
+}
+
+.sound-glyph {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+.sound-glyph i {
+  display: block;
+  width: 1.5px;
+  height: 3px;
+  background: currentColor;
+  transition: height 0.4s ease, opacity 0.4s ease;
+}
+
+.sound-glyph i.is-on {
+  animation: soundBar 1.5s ease-in-out infinite;
+}
+
+.sound-glyph i.is-on:nth-child(2) { animation-delay: 0.18s; }
+.sound-glyph i.is-on:nth-child(3) { animation-delay: 0.36s; }
+.sound-glyph i.is-on:nth-child(4) { animation-delay: 0.54s; }
+
+@keyframes soundBar {
+  0%, 100% { height: 3px; }
+  50% { height: 10px; }
+}
+
+/* tone inversion when the archive enters the dark chapter */
+html[data-tone='dark'] .chapter-nav button,
+html[data-tone='dark'] .sound-toggle {
+  color: var(--cream);
+}
+
+html[data-tone='dark'] .sound-toggle {
+  border-color: rgba(241, 235, 221, 0.22);
+  background: rgba(32, 32, 29, 0.3);
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 1180px) {
+  .atlas {
+    width: min(760px, 92vw);
+    height: 540px;
+  }
+
+  .tree--left { left: 4%; width: 31%; }
+  .tree--center { left: 34.5%; width: 31%; }
+  .tree--right { left: 65%; width: 29%; }
+
+  .love-art--spiral { left: 6%; }
+  .love-art--portrait { right: 5%; }
+  .fear-side { width: 190px; }
+}
+
+@media (max-width: 900px) {
+  .chapter-nav {
+    right: 10px;
+  }
+
+  .marker-label,
+  .marker-index {
+    display: none;
+  }
+
+  .atlas {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    height: 720px;
+  }
+
+  .living-grid {
+    grid-template-columns: repeat(8, 1fr);
+    width: min(620px, 94vw);
+    top: 40%;
+  }
+
+  .fear-side {
+    position: static;
+    width: auto;
+  }
+
+  .fear-side--left,
+  .fear-side--right {
+    position: absolute;
+    top: 24%;
+    width: 160px;
+  }
+
+  .fear-side--left { left: 4%; }
+  .fear-side--right { right: 4%; }
+
+  .fear-side-fragment {
+    font-size: 13px;
+  }
+
+  .fear-diagram {
+    width: 82px;
+  }
+
+  .love-art--figure { right: 14%; }
+}
+
+@media (max-width: 680px) {
+  .opening-label {
+    top: 28px;
+    left: 20px;
+  }
+
+  .chapter--opening {
+    min-height: 100vh;
+  }
+
+  .opening-circle {
+    top: 40%;
+    width: 92px;
+    height: 92px;
+  }
+
+  .opening-note--a { left: 10%; top: 62%; }
+  .opening-note--b { right: 8%; bottom: 14%; }
+
+  .love-upper {
+    flex: 0 0 62%;
+    padding-top: 90px;
+  }
+
+  .love-alphabet {
+    width: 190px;
+  }
+
+  .love-letter {
+    font-size: 13px;
+  }
+
+  .love-art--spiral {
+    left: 4%;
+    top: 34%;
+    width: 78px;
+  }
+
+  .love-art--portrait {
+    right: 3%;
+    top: 30%;
+    width: 84px;
+  }
+
+  .love-art--figure {
+    right: 8%;
+    bottom: 4%;
+    width: 58px;
+  }
+
+  .love-caption--side { display: none; }
+
+  .love-band {
+    min-height: 280px;
+  }
+
+  .tree--left { left: -2%; width: 38%; }
+  .tree--center { left: 31%; width: 38%; }
+  .tree--right { left: 66%; width: 34%; }
+
+  .paper-fragment {
+    width: 86px;
+    height: 86px;
+  }
+
+  .paper-fragment--left { left: 5%; top: 10%; }
+  .paper-fragment--right { right: 5%; top: 44%; }
+
+  .atlas {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(6, 1fr);
+    height: 780px;
+    gap: 6px;
+  }
+
+  .pattern-label { display: none; }
+
+  .living-grid {
+    grid-template-columns: repeat(6, 1fr);
+    width: 92vw;
+    top: 38%;
+  }
+
+  .fear-helix { width: min(260px, 74vw); }
+  .fear-side { display: none; }
+  .fear-figure { width: 210px; top: 52%; }
+
+  .dark-orbit--a { left: -6%; width: 62%; }
+  .dark-orbit--b { right: -10%; width: 68%; }
+
+  .final-portrait { width: min(260px, 74vw); }
+  .final-footer-links { gap: 7px; font-size: 9px; }
+
+  .sound-toggle {
+    top: 14px;
+    right: 14px;
+    padding: 6px 9px;
+  }
+
+  .sound-label { display: none; }
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .paper-grain {
+    animation: none;
+  }
+}
